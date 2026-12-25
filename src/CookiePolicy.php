@@ -23,14 +23,8 @@ final class CookiePolicy
     }
 
     /** Preserve every original cookie and its order, including repeated names. */
-    public static function apply(
-        string $line,
-        bool $secure,
-        string $sessionName,
-        string $sessionId,
-        int $duration,
-        int $now
-    ): string {
+    public static function apply(string $line, bool $secure, string $sessionName, string $sessionId, int $duration, int $now): string
+    {
         if (stripos($line, 'Set-Cookie: ') !== 0 || strpbrk($line, "\r\n\0") !== false) {
             return $line;
         }

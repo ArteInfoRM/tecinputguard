@@ -9,6 +9,8 @@
  */
 declare(strict_types=1);
 
+use TecInputGuard\CookiePolicy;
+
 if (!defined('_PS_VERSION_')) {
     exit;
 }
@@ -109,7 +111,7 @@ class TecInputGuard extends Module
     private function protectCookies(): void
     {
         require_once __DIR__ . '/src/CookiePolicy.php';
-        if (headers_sent() || !\TecInputGuard\CookiePolicy::supports(_PS_VERSION_)) {
+        if (headers_sent() || !CookiePolicy::supports(_PS_VERSION_)) {
             return;
         }
 
@@ -137,7 +139,7 @@ class TecInputGuard extends Module
                 continue;
             }
 
-            $updated = \TecInputGuard\CookiePolicy::apply(
+            $updated = CookiePolicy::apply(
                 $line,
                 $secure,
                 (string) session_name(),
@@ -161,7 +163,7 @@ class TecInputGuard extends Module
     public function getContent(): string
     {
         require_once __DIR__ . '/src/CookiePolicy.php';
-        if (!\TecInputGuard\CookiePolicy::supports(_PS_VERSION_)) {
+        if (!CookiePolicy::supports(_PS_VERSION_)) {
             return $this->displayWarning($this->l('Cookie protection is inactive on this unreviewed patch.'));
         }
 
