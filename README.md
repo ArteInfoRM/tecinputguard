@@ -1,4 +1,4 @@
-# Login and cart input guard
+# TecInputGuard — login, cart and cookie protection
 
 Tecnoacquisti.com® provides narrow input validation for the legacy PrestaShop 8.2 login form and cart controller. This module leaves core files unchanged and uses PrestaShop's native override installation mechanism.
 
@@ -12,7 +12,24 @@ It addresses the malformed-input cases documented in PrestaShop [login issue #42
 - GET/POST precedence is preserved: POST takes precedence over GET, as in `Tools::getValue()`. Invalid requests return a fixed plain-text message, with `no-store` and `nosniff` headers, without reflecting input.
 - Cart ownership, prices, stock, discounts, minimum quantities and checkout rules remain in the core and installed business modules.
 
-This is not a general firewall or a complete fix for all malformed PrestaShop parameters. It does not address password-reset controllers, unrelated IDs, redirects, other modules, or session-cookie lifetime.
+This is not a general firewall or a complete fix for all malformed PrestaShop parameters. It does not address password-reset controllers, unrelated IDs, redirects, or custom authentication flows.
+
+## Cookie protection in 1.1.0
+
+Open **Module Manager → TecInputGuard → Configure**. Both switches default to Yes on installation and on the first upgrade from 1.0.x. Re-running the upgrade preserves saved choices. Uninstall removes both settings. No additional override is installed.
+
+- **Correct the PHP session cookie lifetime** addresses [PrestaShop issue 29312](https://github.com/PrestaShop/PrestaShop/issues/29312). When the active session cookie has a Max-Age matching a Unix timestamp plus the configured duration within five minutes, the module corrects both Max-Age and Expires. For example, 480 hours becomes 1,728,000 seconds. It uses the applicable front-office or legacy admin setting. A zero lifetime, a valid duration, a deletion or a different session ID is left alone. This changes browser persistence only. Server-side session storage and garbage collection are unchanged. Existing browser cookies retain their expiry until reissued.
+- **Add Secure to PrestaShop cookies on HTTPS-only shops** requires a request recognized as HTTPS and both native SSL settings enabled. It covers queued cookies with the native PrestaShop name format, including the maintenance employee cookie. It preserves other attributes. No change is made to HSTS or proxy configuration.
+
+The cookie checks are restricted to reviewed stable versions **8.2.0 through 8.2.9**. The maintenance check creates the employee cookie in FrontController on 8.2.0 and 8.2.1, then in Tools on 8.2.2 through 8.2.9. Both paths use the same hooks. On a future patch the cookie protections remain inactive pending source review. The original login and cart guards retain their own activation rules.
+
+Only outgoing headers still queued at actionDispatcherBefore, actionFrontControllerInitAfter, displayMaintenance or actionOutputHTMLBefore can be corrected. Paths outside these hooks, including Symfony-only routes, early exits and later cookie writes, are outside the guarantee. Check the final response after proxies. The module preserves cookie order and does not register a global header callback.
+
+### Reproduce the cookie checks
+
+For each official release tag, place the unmodified files from config/config.inc.php, src/Core/Session/SessionHandler.php, classes/Cookie.php, classes/Tools.php, classes/Dispatcher.php and classes/controller/FrontController.php alongside the login and cart fixtures below. Name the directory after the tag. Run `php tests/cookies.php /path/to/core-fixtures/8.2.9` with the matching directory for each patch.
+
+On 25 December 2026, 27 cookie checks and 76 isolated login/cart checks passed per tag from 8.2.0 through 8.2.9. Local HTTP checks on PrestaShop 8.2.5 covered session lifetime on the storefront and the Secure attribute on the maintenance response. A transaction isolated the upgrade routine and form validation tests. Full-shop coverage of all tags remains pending.
 
 ## Compatibility
 
@@ -41,7 +58,7 @@ Multishop installation and activation lifecycle have not been validated. Native 
 
 Use the normal PrestaShop module manager. Overrides must be enabled, and the web process must be able to write to the relevant override directories and class-index cache. An existing override of either `CustomerLoginForm::fillWith()` or `CartController::init()` must be reviewed before installation; do not overwrite another module's code.
 
-The module creates no tables, configuration values, cron jobs, public controllers or external network calls. Activation is checked per shop. Standard disable/uninstall operations remove the module's overrides and restore native behavior, including the original malformed-input defects. Clear the PrestaShop class-index/cache if required and preserve web-process ownership. Do not manually delete unrelated overrides. If removal fails, resolve file permissions and retry the native operation.
+The module creates two configuration values and no tables, cron jobs, public controllers or external network calls. Activation is checked per shop. Standard disable/uninstall operations remove the module's overrides and restore native behavior, including the original malformed-input defects. Clear the PrestaShop class-index/cache if required and preserve web-process ownership. Do not manually delete unrelated overrides. If removal fails, resolve file permissions and retry the native operation.
 
 For a future update that changes override methods, disable the installed version before replacing its files, then enable the new version and verify the copied overrides. Keep a backup of existing override files. Global override disabling also disables this protection.
 

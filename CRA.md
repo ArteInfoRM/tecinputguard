@@ -1,6 +1,8 @@
 # Security evidence
 
-Tecnoacquisti.com® maintains an internal dependency inventory, CycloneDX SBOM, risk assessment and verification record for tecinputguard 1.0.2. The module introduces two narrowly scoped overrides and no database tables, configuration values, remote services, bundled third-party libraries or public module endpoints.
+Tecnoacquisti.com® maintains an internal dependency inventory, CycloneDX SBOM, risk assessment and verification record for tecinputguard 1.0.2. Version 1.1.0 retains both overrides and adds two configuration values and four hooks. No new dependencies, tables, public controllers or remote services were introduced. The 1.0.2 evidence is historical. Release evidence for 1.1.0 must be reviewed separately.
+
+Cookie handling runs on queued response headers. Risks include altering unrelated cookies, shortening valid sessions and enforcing HTTPS on a mixed deployment. The checks restrict changes by release, cookie identity, current session, duration and shop SSL settings. Header values are processed in memory and never logged by the module. Either option can be disabled independently. See README.md for verification and scope limits.
 
 The compatibility scope remains PrestaShop 8.2.x. See README.md for tested environments and installation/recovery instructions; SECURITY.md for private reporting; and THIRD-PARTY-NOTICES.md for host dependencies and licensing.
 
